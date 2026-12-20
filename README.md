@@ -4,6 +4,7 @@
 ![FastMCP](https://img.shields.io/badge/FastMCP-MCP%201.27+-orange.svg?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-persistenza-lightgrey.svg?style=for-the-badge&logo=sqlite&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
+[![CI](https://github.com/Auticad/mcp-task-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/Auticad/mcp-task-manager/actions/workflows/ci.yml)
 
 Un server **MCP (Model Context Protocol)** personalizzato per la gestione di task, scritto in Python con [FastMCP](https://github.com/jlowin/fastmcp). Espone tool, resource e prompt che permettono a qualsiasi client MCP compatibile (Claude Desktop, VS Code Copilot Agent Mode) di creare, consultare, completare ed eliminare task con persistenza su SQLite.
 
@@ -48,10 +49,11 @@ Il server è sviluppato con un approccio modulare attorno a tre primitive MCP:
 
 ### Stack tecnico
 
-- **[FastMCP](https://github.com/jlowin/fastmcp)** — framework Python per server MCP (SDK `mcp[cli] >= 1.6.0`)
+- **[FastMCP](https://github.com/jlowin/fastmcp)** — framework Python per server MCP (SDK `mcp[cli] >= 1.27, < 2`)
 - **SQLite** — persistenza locale con thread-safety tramite `threading.Lock`
 - **Pydantic v2** — validazione degli input con `Field` constraints
 - **[uv](https://github.com/astral-sh/uv)** — package manager Python moderno
+- **pytest** — test automatici, eseguiti in CI con GitHub Actions
 
 ---
 
@@ -66,7 +68,7 @@ Il server è sviluppato con un approccio modulare attorno a tre primitive MCP:
 ### Clona il repository
 
 ```bash
-git clone https://github.com/tuo-utente/mcp-task-manager.git
+git clone https://github.com/Auticad/mcp-task-manager.git
 cd mcp-task-manager
 ```
 
@@ -88,8 +90,10 @@ python -m venv .venv
 # macOS / Linux
 source .venv/bin/activate
 
-pip install "mcp[cli]>=1.6.0" "pydantic>=2.0"
+pip install "mcp[cli]>=1.27,<2" "pydantic>=2.0"
 ```
+
+> **Perché `<2`:** il codice usa `from mcp.server.fastmcp import FastMCP`. Nella serie 2.x dell'SDK `mcp` questo modulo non esiste più (`FastMCP` è stato rinominato `MCPServer`), quindi un'installazione senza limite superiore si ferma con `ModuleNotFoundError` all'avvio. Con `uv sync` si usano le versioni bloccate in `uv.lock`.
 
 ---
 
@@ -133,7 +137,24 @@ La variabile `%~dp0` si espande automaticamente al percorso assoluto della carte
 
 > **Nota:** il server usa il trasporto `stdio`, quindi non produce output visibile nel terminale quando avviato direttamente. È progettato per essere gestito da un client MCP (Claude Desktop, VS Code). Per testarlo interattivamente usa MCP Inspector (sezione successiva).
 
-Il database `tasks.db` viene creato automaticamente nella stessa cartella del server al primo avvio.
+Il database `tasks.db` viene creato automaticamente nella stessa cartella di `server.py` al primo avvio, indipendentemente dalla cartella corrente del client che avvia il server. Per usare un altro percorso imposta la variabile d'ambiente `TASK_MANAGER_DB` (percorso completo del file `.db`).
+
+---
+
+## Test automatici
+
+La suite `tests/test_server.py` (32 test, `pytest`) copre tre livelli:
+
+- **Tool, resource e prompt** chiamati direttamente su un database SQLite temporaneo: valori predefiniti, filtri per stato, chiusura idempotente, errori su id inesistenti, id mai riutilizzati dopo un'eliminazione, persistenza dopo un riavvio, conteggi del riepilogo, task chiusi esclusi dal prompt di sprint.
+- **Validazione degli input** (Pydantic): titolo vuoto o troppo lungo, priorità non valida, campi sconosciuti, id non positivo, durata dello sprint fuori intervallo.
+- **Percorso reale di chiamata MCP**: elenco dei quattro tool con le annotazioni (`readOnlyHint`, `destructiveHint`), `call_tool` attraverso validazione e database, percorso del database indipendente dalla cartella corrente.
+
+```bash
+uv sync
+uv run pytest
+```
+
+I test non toccano il file `tasks.db` del progetto. In CI girano su Python 3.11 e 3.13 con le dipendenze bloccate in `uv.lock`.
 
 ---
 
@@ -356,8 +377,12 @@ Crea o modifica il file `.vscode/mcp.json` nella cartella del workspace:
 mcp-task-manager/
 ├── server.py          # Server MCP principale (tool, resource, prompt)
 ├── run_server.bat     # Wrapper di avvio per Windows (aggiorna i percorsi)
-├── pyproject.toml     # Dipendenze e metadati del progetto (uv)
+├── pyproject.toml     # Dipendenze, gruppo dev (pytest) e configurazione dei test
 ├── uv.lock            # Lock file delle dipendenze
+├── tests/
+│   └── test_server.py # Suite pytest (tool, validazione, percorso MCP, percorso del DB)
+├── .github/workflows/
+│   └── ci.yml         # CI: pytest su Python 3.11 e 3.13
 └── tasks.db           # Database SQLite — creato automaticamente, non versionato
 ```
 ---

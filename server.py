@@ -13,17 +13,23 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # ── Costanti ─────────────────────────────────────────────────
-DB_PATH = "tasks.db"
+# Il database sta accanto a server.py, qualunque sia la cartella corrente del
+# client che avvia il server. Si può cambiare con la variabile TASK_MANAGER_DB.
+DB_PATH = os.environ.get("TASK_MANAGER_DB") or str(
+    Path(__file__).resolve().parent / "tasks.db"
+)
 
 # ── DB helpers ───────────────────────────────────────────────
 _lock = threading.Lock()
