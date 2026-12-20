@@ -8,6 +8,10 @@
 
 Un server **MCP (Model Context Protocol)** personalizzato per la gestione di task, scritto in Python con [FastMCP](https://github.com/jlowin/fastmcp). Espone tool, resource e prompt che permettono a qualsiasi client MCP compatibile (Claude Desktop, VS Code Copilot Agent Mode) di creare, consultare, completare ed eliminare task con persistenza su SQLite.
 
+![Demo: Claude crea, elenca e chiude task tramite il server MCP](assets/mcp-demo.gif)
+
+*Demo: due richieste in linguaggio naturale; il client MCP chiama `crea_task`, `elenca_tasks` e `chiudi_task` sul server locale.*
+
 ---
 
 ## Contesto: vibecoding con Antigravity
@@ -353,6 +357,8 @@ Aggiungi questa configurazione al file `claude_desktop_config.json`
 
 Sostituisci `C:\\percorso\\mcp-task-manager` con il percorso assoluto della tua installazione locale.
 
+> **Nota.** Il percorso del file può variare in base all'installazione: su una configurazione Windows verificata l'app leggeva `%LOCALAPPDATA%\Claude-Data\<id-pacchetto>\claude_desktop_config.json` e non `%APPDATA%\Claude`. Il blocco `task-manager` va inserito **dentro** `mcpServers`. Dopo la modifica chiudi del tutto l'app (anche dall'icona nell'area di notifica) e riaprila. Se il server non compare, controlla se esiste `mcp-server-task-manager.log` in `%LOCALAPPDATA%\Claude\Logs`.
+
 ## Integrazione con VS Code (Copilot Agent Mode)
 
 Crea o modifica il file `.vscode/mcp.json` nella cartella del workspace:
@@ -381,6 +387,8 @@ mcp-task-manager/
 ├── uv.lock            # Lock file delle dipendenze
 ├── tests/
 │   └── test_server.py # Suite pytest (tool, validazione, percorso MCP, percorso del DB)
+├── assets/
+│   └── mcp-demo.gif   # Demo animata (client MCP e server)
 ├── .github/workflows/
 │   └── ci.yml         # CI: pytest su Python 3.11 e 3.13
 └── tasks.db           # Database SQLite — creato automaticamente, non versionato
